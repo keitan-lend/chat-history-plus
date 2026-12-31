@@ -2,10 +2,10 @@
   "id": "chat-history-plus",
   "title": "Chat History Plus (Roll20-style recall)",
   "description": "Recall ANY chat message with the Up/Down arrow keys — including full item/power/spell rolls, whether triggered from the character sheet or from a hotbar macro. Requires libWrapper. Built for Tormenta20.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "compatibility": {
     "minimum": "14",
-    "verified": "14.368"
+    "verified": "14.370"
   },
   "relationships": {
     "requires": [

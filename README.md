@@ -1,103 +1,178 @@
 # Chat History Plus
 
-Módulo pessoal para o Foundry VTT (feito para o sistema **Tormenta20**) que reproduz o
-comportamento do Roll20: **qualquer coisa que aparece no chat pode ser recuperada
-apertando a seta para cima no campo de mensagem** — não só o que você digitou manualmente,
-mas também rolagens completas de poderes, magias e perícias, venham elas de um clique na
-ficha ou de um clique num slot da hotbar.
+**Aperte ↑. Recupere sua última ação. Continue jogando!**
 
-## O que ele faz
+Quem utiliza o Roll20 provavelmente conhece a praticidade de pressionar a seta para cima no chat e recuperar a última ação executada.
 
-O histórico nativo do Foundry (seta para cima no chat) só lembra do que foi **digitado**
-no campo de texto. Uma rolagem que sai da ficha ou de uma macro nunca passa por esse
-campo — ela é criada direto via API (`ChatMessage.create()`), então o Foundry não tem
-como saber que ela existiu para fins de recall.
+No Foundry VTT, esse comportamento é limitado: o histórico nativo recupera o que foi digitado manualmente, mas não as rolagens disparadas diretamente pela ficha ou por macros.
 
-Este módulo substitui esse histórico por um próprio, que capta a origem de cada mensagem
-por três caminhos, nessa ordem de prioridade:
+O **Chat History Plus** resolve essa limitação!
 
-1. **Macro executada (hotbar ou diretório de macros)** — via `libWrapper`, intercepta
-   `Macro.prototype.execute` e guarda o comando exato salvo na macro (por exemplo
-   `game.tormenta20.rollItemMacro("Ladainha de Combate")`). Ao recuperar essa entrada e
-   apertar **Enter sem editar o texto**, a macro é **reexecutada de verdade** — reproduz o
-   efeito completo, igual ao clique original no slot da hotbar.
-2. **Clique direto num item da ficha** (poder/magia/perícia clicado sem passar por uma
-   macro) — captado via `data-item-id` no elemento clicado dentro da ficha do ator.
-   Monta o mesmo tipo de comando do item 1.
-3. **Rolagem digitada manualmente ou avulsa** — cai para `/r <fórmula>` (a fórmula de
-   dados da rolagem) ou para o texto puro da mensagem, quando não há vínculo com item ou
-   macro nenhuma.
+Com ele, você pode recuperar pelo chat não apenas mensagens digitadas, mas também rolagens de poderes, magias, perícias e macros executadas pela ficha ou pela hotbar.
 
-Se você editar o texto recuperado antes de apertar Enter, o módulo não tenta mais
-executar a macro — ele deixa o Foundry tratar como uma mensagem/comando normal.
+Desenvolvido especialmente para **Tormenta20**, o módulo traz uma experiência de histórico de chat muito mais completa e prática.
 
-## Dependência obrigatória: libWrapper
+---
 
-Este módulo **exige** o módulo [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper)
-para funcionar. Sem ele, a captura via macro (item 1 da lista acima) fica indisponível —
-e como ele está declarado como dependência obrigatória no manifest
-(`relationships.requires`), o próprio Foundry vai bloquear a ativação deste módulo se o
-libWrapper não estiver instalado e ativo no mundo.
+## ✨ O que o módulo oferece?
 
-- **Manifest do libWrapper:**
-  `https://github.com/ruipin/fvtt-lib-wrapper/releases/latest/download/module.json`
-- Instale-o em **Configuração e Setup → Add-on Modules → Install Module**, colando essa
-  URL no campo "Manifest URL", e ative-o em **Gerenciar Módulos** antes (ou junto) de
-  ativar o Chat History Plus.
+- **Histórico ampliado:** recupera ações executadas, mesmo quando elas não foram digitadas diretamente no chat.
+- **Macros da hotbar:** registra o comando da macro executada e permite recuperá-lo pelo histórico.
+- **Ações da ficha:** reconhece cliques em poderes, magias e perícias.
+- **Rolagens manuais:** mantém o comportamento de recuperação de fórmulas e mensagens digitadas.
+- **Reexecução de macros:** ao recuperar uma macro e pressionar Enter sem modificar seu conteúdo, ela é executada novamente.
+- **Navegação pelo histórico:** utilize as setas ↑ e ↓ para percorrer as entradas anteriores e posteriores.
 
-(Se você já tem o libWrapper instalado no seu mundo — como já parece ser o caso — não
-precisa fazer nada além de garantir que ele está habilitado.)
+## ⌨️ Como funciona?
 
-## Instalação
+O funcionamento é simples: utilize o campo de mensagem do chat normalmente.
 
-### Opção A — pela Manifest URL (recomendado, permite atualização automática)
+### 1. Execute uma ação
 
-1. Garanta que o **libWrapper** está instalado e ativo (veja acima).
-2. Na tela de Setup do Foundry, vá em **Add-on Modules → Install Module**.
-3. Cole no campo "Manifest URL":
+Você pode:
 
-`https://github.com/keitan-lend/chat-history-plus/releases/latest/download/module.json`
+- Digitar uma mensagem ou comando no chat.
+- Realizar uma rolagem manual.
+- Clicar em um poder, magia ou perícia diretamente na ficha.
+- Executar uma macro pela hotbar ou pelo diretório de macros.
 
-4. Clique em "Install".
-5. Ative **Chat History Plus** em **Configurações do Mundo → Gerenciar Módulos**.
+### 2. Pressione a seta ↑
 
-### Opção B — manual (extraindo o zip)
+O comando ou ação anterior será recuperado no campo de mensagem.
 
-1. Extraia este zip em `Data/modules/chat-history-plus/` (a pasta precisa se chamar
-   exatamente `chat-history-plus`, igual ao `id` do `module.json`).
-2. Garanta que o **libWrapper** está instalado e ativo (veja acima).
-3. Reinicie o Foundry ou clique em "Refresh Packages" na tela de setup.
-4. Ative **Chat History Plus** em **Configurações do Mundo → Gerenciar Módulos**.
+Continue pressionando ↑ para navegar pelas entradas anteriores.
 
-> A Opção A só funciona depois que a Release `v1.0.0` (com os arquivos `module.json` e
-> `chat-history-plus.zip` anexados) for publicada no repositório. Antes disso, use a
-> Opção B com o zip baixado diretamente.
+### 3. Pressione Enter
 
-## Como diagnosticar se algo não funcionar
+O comportamento depende do tipo de entrada recuperada:
 
-O módulo grava mensagens de diagnóstico no console do navegador (tecla **F12** →
-aba "Console"). Com o console aberto:
+**Macros executadas**
 
-1. **Clique num poder/magia na ficha.** Deve aparecer uma destas linhas:
-   - `chat-history-plus | clique capturado: item "Nome" do ator "..."` → capturou certo,
-     o problema está em outra etapa.
-   - `chat-history-plus | clique na ficha ignorado (elemento sem data-item-id em
-     nenhum ancestral)` → a ficha que você usa (provavelmente um módulo de ficha
-     alternativa) não usa `data-item-id`. Copie o HTML do elemento clicado (F12 →
-     botão direito no nome do poder → Inspecionar) e ajuste o seletor no código.
-   - Nenhuma linha aparece → o listener nem foi anexado a essa ficha (confira se
-     apareceu a linha `ouvindo cliques na ficha de "..."` quando você abriu a ficha;
-     se não apareceu, feche e reabra a ficha depois de ativar o módulo).
-2. **Clique num slot da hotbar.** Deve aparecer:
-   `chat-history-plus | macro executada: "Nome" (tipo: script)`. Se não aparecer,
-   confira se o libWrapper está mesmo ativo (**Configurações do Mundo → Gerenciar
-   Módulos**).
-3. Depois de qualquer rolagem, deve aparecer:
-   `chat-history-plus | adicionado ao histórico: <comando> (executável)` ou
-   `(texto)`. Se a rolagem some sem essa linha aparecer, ela não está batendo com
-   nenhum dos casos tratados em `buildHistoryEntry` — me manda o print do console
-   nesse ponto que eu ajusto.
+Se você recuperar uma macro e pressionar Enter sem editar o conteúdo, o módulo executa novamente a macro original.
 
-## Versão
+Isso reproduz o comportamento de executar a ação pela hotbar, incluindo seus efeitos completos.
 
-1.0.0 — repositório: https://github.com/keitan-lend/chat-history-plus
+**Rolagens de itens da ficha**
+
+Poderes, magias e perícias acionados diretamente pela ficha são recuperados como comandos que permitem executar novamente a ação correspondente.
+
+**Rolagens manuais**
+
+Rolagens avulsas são recuperadas como fórmulas de dados, utilizando o comando `/r`.
+
+**Mensagens de texto**
+
+Mensagens sem vínculo com macros ou itens são recuperadas como texto normal.
+
+### E se eu editar o comando?
+
+Sem problemas!
+
+Se você modificar o conteúdo recuperado antes de pressionar Enter, o módulo deixa de tentar executar a macro original.
+
+O Foundry passa a tratar o conteúdo editado como uma mensagem ou comando normal.
+
+---
+
+## 🔍 Como o histórico identifica as ações?
+
+O módulo utiliza três mecanismos para identificar a origem de cada entrada, respeitando esta ordem de prioridade:
+
+| Prioridade | Origem | O que é recuperado |
+|---|---|---|
+| 1 | Macro executada | O comando exato salvo na macro. |
+| 2 | Clique em item da ficha | Um comando para executar novamente o poder, magia ou perícia. |
+| 3 | Rolagem ou mensagem avulsa | A fórmula de dados ou o texto da mensagem. |
+
+Isso permite recuperar ações que normalmente não seriam registradas pelo histórico nativo do Foundry.
+
+---
+
+## 📦 Instalação
+
+### Dependência obrigatória: libWrapper
+
+O Chat History Plus utiliza o **libWrapper** para interceptar a execução de macros e registrar seus comandos.
+
+Essa dependência é obrigatória. Sem ela, o Foundry não permitirá ativar o módulo.
+
+Se ainda não tiver o libWrapper instalado:
+
+1. Abra o Foundry VTT.
+2. Acesse **Configurar e Instalar → Módulos de Complemento → Instalar Módulo**.
+3. Cole o endereço abaixo no campo **URL do Manifesto**:
+
+   `https://github.com/ruipin/fvtt-lib-wrapper/releases/latest/download/module.json`
+
+4. Clique em **Instalar**.
+5. Ative o libWrapper no mundo.
+
+### Instalação pelo Foundry VTT
+
+1. Abra o Foundry VTT.
+2. Acesse **Configurar e Instalar → Módulos de Complemento → Instalar Módulo**.
+3. Cole o endereço abaixo no campo **URL do Manifesto**:
+
+   `https://github.com/keitan-lend/chat-history-plus/releases/latest/download/module.json`
+
+4. Clique em **Instalar**.
+5. Entre no mundo de Tormenta20.
+6. Acesse **Configurar Partida → Gerenciar Módulos**.
+7. Ative o **Chat History Plus**.
+
+### Instalação manual
+
+1. Acesse o [repositório do Chat History Plus](https://github.com/keitan-lend/chat-history-plus).
+2. Baixe o ZIP do código pelo botão **Code → Download ZIP**.
+3. Extraia o conteúdo na pasta `Data/modules/chat-history-plus`.
+4. Confirme que o arquivo `module.json` está diretamente dentro dessa pasta.
+5. Certifique-se de que o libWrapper está instalado e ativo.
+6. Reinicie o Foundry VTT ou atualize a lista de pacotes na tela de configuração.
+7. Ative o módulo no mundo.
+
+---
+
+## 🛠️ Diagnóstico de problemas
+
+O módulo registra informações de diagnóstico no console do navegador.
+
+Caso alguma ação não seja recuperada corretamente, você pode verificar o console pressionando **F12** e acessando a aba **Console**.
+
+Algumas mensagens úteis:
+
+| Mensagem | Significado |
+|---|---|
+| `macro executada` | O módulo identificou a execução de uma macro. |
+| `clique capturado` | O módulo identificou o clique em um item da ficha. |
+| `adicionado ao histórico` | Uma entrada foi registrada com sucesso. |
+| `clique na ficha ignorado` | O elemento clicado não foi reconhecido como um item da ficha. |
+
+Se você utiliza uma ficha alternativa e os cliques não são reconhecidos, pode ser necessário adaptar o mecanismo de identificação dos itens.
+
+Ao relatar um problema, envie as mensagens relevantes do console e informe qual ficha ou módulo estava utilizando.
+
+---
+
+## ℹ️ Compatibilidade
+
+- **Foundry VTT:** versão 14.
+- **Versão verificada:** 14.370.
+- **Sistema principal:** Tormenta20.
+- **Dependência obrigatória:** libWrapper.
+- **Idioma:** Português (Brasil).
+
+O módulo foi desenvolvido para o fluxo de rolagens do Tormenta20. O reconhecimento de cliques em fichas alternativas depende de como elas identificam seus itens na interface.
+
+---
+
+## 🧩 Sobre o projeto
+
+O Chat History Plus é um módulo independente, desenvolvido para melhorar a experiência de utilização do chat no Foundry VTT.
+
+**Desenvolvedor:** [keitan-lend](https://github.com/keitan-lend)
+
+**Repositório:** https://github.com/keitan-lend/chat-history-plus
+
+---
+
+**Menos repetição. Mais agilidade. Que suas próximas rolagens estejam sempre a uma seta de distância!**
